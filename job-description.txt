@@ -1,0 +1,2 @@
+Job title: Software Engineer
+Required skills: Python, SQL, APIs

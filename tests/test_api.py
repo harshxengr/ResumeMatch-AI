@@ -11,6 +11,7 @@ from resumematch_ai.models import (
     JobDescription,
     Resume,
     SkillEvidence,
+    SkillRequirement,
 )
 
 
@@ -34,9 +35,14 @@ def client(monkeypatch):
     job_mock = AsyncMock(
         return_value=JobDescription(
             role="Backend Engineer",
-            required_skills=["Python"],
+            required_skills=[
+                SkillRequirement(
+                    options=["Python"],
+                    evidence="Python developer",
+                )
+            ],
             preferred_skills=[],
-            minimum_experience=None,
+            experience_requirement=None,
         )
     )
 
@@ -48,13 +54,13 @@ def client(monkeypatch):
                 SkillEvidence(
                     skill="Python",
                     evidence=text,
+                    status="used",
                 )
             )
 
         return Resume(
             skills=skills,
-            total_experience_years=None,
-            experience_evidence=None,
+            experience=[],
         )
 
     resume_mock = AsyncMock(side_effect=extract_resume)
@@ -277,3 +283,35 @@ def test_analysis_timeout(client, monkeypatch):
     )
 
     assert response.status_code == 504
+
+
+def test_unsupported_job_requirement(client):
+    http, job_mock, resume_mock = client
+
+    job_mock.return_value = JobDescription(
+        role="Backend Engineer",
+        required_skills=[
+            SkillRequirement(
+                options=["Docker"],
+                evidence="Docker required",
+            )
+        ],
+        preferred_skills=[],
+        experience_requirement=None,
+    )
+
+    response = http.post(
+        "/api/v1/analyze",
+        data={
+            "job_description": "Python developer",
+        },
+        files={
+            "files": (
+                "resume.docx",
+                create_resume("Python developer"),
+            )
+        },
+    )
+
+    assert response.status_code == 502
+    resume_mock.assert_not_awaited()

@@ -18,13 +18,13 @@ Preferred skills:
 - Redis
 - GitHub Actions
 
-Minimum experience: 2 years.
+Minimum experience: 2 years of backend engineering experience.
 """.strip()
 
 SAMPLES = {
     "sample_backend_engineer.docx": [
         "Fictional Backend Engineer",
-        "3 years of professional software engineering experience.",
+        "3 years of backend engineering experience.",
         "Built REST APIs using Python and FastAPI.",
         "Designed relational databases using PostgreSQL.",
         "Containerized applications using Docker.",
@@ -33,7 +33,7 @@ SAMPLES = {
     ],
     "sample_junior_developer.docx": [
         "Fictional Junior Developer",
-        "1 year of professional software engineering experience.",
+        "1 year of backend engineering experience.",
         "Developed Python applications using FastAPI.",
         "Built database integrations using PostgreSQL.",
     ],
@@ -42,6 +42,20 @@ SAMPLES = {
         "2 years of data analysis experience.",
         "Analyzed datasets using Python and Pandas.",
         "Created reports using Excel and Power BI.",
+    ],
+    "sample_learning_developer.docx": [
+        "Fictional Learning Developer",
+        "Built Python applications using FastAPI.",
+        "Currently learning Redis.",
+        "No experience with Docker.",
+        "Interested in learning PostgreSQL.",
+    ],
+    "sample_related_skills.docx": [
+        "Fictional Software Developer",
+        "Developed Python applications using Flask.",
+        "Designed relational databases using MySQL.",
+        "Containerized applications using Podman.",
+        "Automated CI workflows using Jenkins.",
     ],
 }
 

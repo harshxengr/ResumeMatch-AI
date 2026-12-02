@@ -310,6 +310,25 @@
                     card.append(progress);
                 }
 
+                function formatCoverage(value) {
+                    return value === null
+                        ? "Not specified"
+                        : `${value.toFixed(1)}%`;
+                }
+
+                card.append(
+                    element(
+                        "p",
+                        "Required skill coverage: " +
+                        formatCoverage(item.required_skill_coverage)
+                    ),
+                    element(
+                        "p",
+                        "Preferred skill coverage: " +
+                        formatCoverage(item.preferred_skill_coverage)
+                    )
+                );
+
                 const columns = document.createElement("div");
                 columns.className = "columns";
 
@@ -336,11 +355,26 @@
                     )
                 );
 
+                card.append(
+                    skillList(
+                        "Related skills — not scored",
+                        item.related_skills.map(
+                            s => `${s.skill} → ${s.requirement}`
+                        ),
+                        "muted"
+                    ),
+                    skillList(
+                        "Skills currently being learned",
+                        item.learning_skills.map(s => s.skill),
+                        "muted"
+                    )
+                );
+
                 const experienceLabels = {
-                    met: "Stated minimum met",
-                    below_minimum: "Stated experience below minimum",
-                    unknown: "Insufficient information",
-                    not_specified: "Not specified by employer"
+                    met: "Documented minimum met",
+                    below_minimum: "Documented experience below minimum",
+                    unknown: "Insufficient comparable experience evidence",
+                    not_specified: "Not specified"
                 };
 
                 card.append(
@@ -348,8 +382,23 @@
                         "p",
                         "Experience: " +
                         experienceLabels[item.experience_status]
+                    ),
+                    element(
+                        "p",
+                        item.experience_reason,
+                        "muted"
                     )
                 );
+
+                if (item.verified_experience_years !== null) {
+                    card.append(
+                        element(
+                            "p",
+                            `Verified stated duration: ${item.verified_experience_years
+                            } years`
+                        )
+                    );
+                }
 
                 card.append(element("h3", "Supporting evidence"));
 
@@ -357,11 +406,39 @@
                     card.append(
                         element(
                             "div",
-                            `${skill.skill}: ${skill.evidence}`,
+                            `${skill.skill} (${skill.status}): ${skill.evidence}`,
                             "evidence"
                         )
                     );
                 }
+
+                for (const skill of item.related_skills) {
+                    card.append(
+                        element(
+                            "div",
+                            `Related: ${skill.skill} — ${skill.evidence}`,
+                            "evidence"
+                        )
+                    );
+                }
+
+                for (const skill of item.learning_skills) {
+                    card.append(
+                        element(
+                            "div",
+                            `Learning: ${skill.skill} — ${skill.evidence}`,
+                            "evidence"
+                        )
+                    );
+                }
+
+                card.append(
+                    skillList(
+                        "Improvement recommendations",
+                        item.recommendations,
+                        ""
+                    )
+                );
 
                 results.append(card);
             }

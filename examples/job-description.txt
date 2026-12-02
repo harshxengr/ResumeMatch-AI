@@ -10,4 +10,4 @@ Preferred skills:
 - Redis
 - GitHub Actions
 
-Minimum experience: 2 years.
+Minimum experience: 2 years of backend engineering experience.

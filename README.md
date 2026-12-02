@@ -5,9 +5,14 @@ An explainable AI-powered resume analysis and skill gap assessment application b
 ## Features
 
 - PDF and DOCX document processing
-- Structured LLM information extraction
-- Evidence-backed skill matching
-- Deterministic compatibility scoring
+- Schema-constrained LLM information extraction
+- Source-grounded job requirements and resume evidence
+- Context-aware skill classification
+- Exact, alias and directional skill relationship matching
+- Alternative requirement handling
+- Deterministic skill alignment scoring
+- Scope-aware experience assessment
+- Personalized skill-gap recommendations
 - Asynchronous batch processing
 - REST API with Swagger documentation
 - Single-page web interface
@@ -23,17 +28,23 @@ Python 3.12, FastAPI, Groq, Pydantic, asyncio, Pypdf, python-docx, HTML, CSS, Ja
 
 ```text
 Web UI / CLI
-     |
+      |
 Analysis Service
-     |
+      |
 Document Validation
-     |
+      |
 Structured LLM Extraction
-     |
-Evidence Validation
-     |
+      |
+Source Evidence Validation
+      |
+Hybrid Skill Matching
+      |
 Deterministic Scoring
-     |
+      |
+Experience Assessment
+      |
+Recommendations
+      |
 Analysis Report
 ```
 

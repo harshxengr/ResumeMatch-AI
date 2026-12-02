@@ -1,55 +1,166 @@
-import math
-import re
+from typing import Literal
 
+from .matching import (
+    experience_is_grounded,
+    find_related_skill,
+    get_verified_skills,
+    normalize_scope,
+    normalize_skill,
+    requirement_label,
+)
 from .models import (
     JobDescription,
     MatchResult,
+    RelatedSkill,
     Resume,
+    SkillEvidence,
+    SkillRequirement,
 )
 
-SKILL_ALIASES = {
-    "js": "javascript",
-    "ts": "typescript",
-    "postgres": "postgresql",
-    "k8s": "kubernetes",
-    "nodejs": "node.js",
-    "reactjs": "react",
-    "react.js": "react",
-}
+ExperienceStatus = Literal[
+    "met",
+    "below_minimum",
+    "unknown",
+    "not_specified",
+]
 
 
-def normalize(text: str) -> str:
-    return " ".join(text.casefold().split())
-
-
-def normalize_skill(skill: str) -> str:
-    skill = normalize(skill)
-    return SKILL_ALIASES.get(skill, skill)
-
-
-def evidence_exists(evidence: str, document: str) -> bool:
-    evidence = normalize(evidence)
-
-    return bool(evidence) and evidence in normalize(document)
-
-
-def skill_is_mentioned(skill: str, evidence: str) -> bool:
-    canonical = normalize_skill(skill)
-
-    variants = {
-        canonical,
-        normalize(skill),
-        *(alias for alias, target in SKILL_ALIASES.items() if target == canonical),
+def unique_requirements(
+    requirements: list[SkillRequirement],
+) -> dict[frozenset[str], SkillRequirement]:
+    return {
+        frozenset(
+            normalize_skill(option) for option in requirement.options if option.strip()
+        ): requirement
+        for requirement in requirements
+        if any(option.strip() for option in requirement.options)
     }
 
-    return any(
-        re.search(
-            rf"(?<!\w){re.escape(variant)}(?!\w)",
-            normalize(evidence),
+
+def evaluate_experience(
+    job: JobDescription,
+    resume: Resume,
+    resume_text: str,
+) -> tuple[ExperienceStatus, float | None, str]:
+    requirement = job.experience_requirement
+
+    if requirement is None:
+        return (
+            "not_specified",
+            None,
+            "No minimum experience was specified.",
         )
-        for variant in variants
-        if variant
+
+    valid_years = []
+
+    for claim in resume.experience:
+        if not experience_is_grounded(
+            claim,
+            resume_text,
+        ):
+            continue
+
+        if requirement.scope is None:
+            # Only compare explicitly general experience.
+            if claim.scope is None:
+                valid_years.append(claim.years)
+
+        elif claim.scope is not None:
+            if normalize_scope(claim.scope) == normalize_scope(requirement.scope):
+                valid_years.append(claim.years)
+
+    if not valid_years:
+        return (
+            "unknown",
+            None,
+            "No verified experience duration with a comparable scope was found.",
+        )
+
+    # Do not sum potentially overlapping experience claims.
+    years = max(valid_years)
+
+    if years >= requirement.years:
+        return (
+            "met",
+            years,
+            "The documented experience meets the stated minimum.",
+        )
+
+    return (
+        "below_minimum",
+        years,
+        "The documented comparable experience is below the stated minimum.",
     )
+
+
+def calculate_coverage(
+    matched: int,
+    total: int,
+) -> float | None:
+    if total == 0:
+        return None
+
+    return matched / total
+
+
+def calculate_score(
+    required_coverage: float | None,
+    preferred_coverage: float | None,
+) -> float | None:
+    if required_coverage is not None and preferred_coverage is not None:
+        return round(
+            (required_coverage * 0.8 + preferred_coverage * 0.2) * 100,
+            2,
+        )
+
+    if required_coverage is not None:
+        return round(required_coverage * 100, 2)
+
+    if preferred_coverage is not None:
+        return round(preferred_coverage * 100, 2)
+
+    return None
+
+
+def generate_recommendations(
+    missing_required: list[str],
+    missing_preferred: list[str],
+    experience_status: ExperienceStatus,
+) -> list[str]:
+    recommendations = []
+
+    for skill in missing_required:
+        recommendations.append(
+            f"Prioritize {skill}. If you already possess "
+            "this competency, add truthful supporting "
+            "evidence. Otherwise, develop it through "
+            "practical work."
+        )
+
+    for skill in missing_preferred:
+        recommendations.append(
+            f"Consider developing or documenting {skill} as a preferred competency."
+        )
+
+    if experience_status == "unknown":
+        recommendations.append(
+            "Clarify the duration and scope of your relevant professional experience."
+        )
+
+    elif experience_status == "below_minimum":
+        recommendations.append(
+            "The documented experience is below the "
+            "stated requirement. Do not inflate it."
+        )
+
+    if not recommendations:
+        recommendations.append(
+            "No additional skill gaps were identified from "
+            "the extracted requirements. Review whether the "
+            "requirements and supporting evidence are complete."
+        )
+
+    return recommendations
 
 
 def calculate_match(
@@ -58,92 +169,96 @@ def calculate_match(
     resume: Resume,
     resume_text: str,
 ) -> MatchResult:
+    verified, learning = get_verified_skills(
+        resume,
+        resume_text,
+    )
 
-    verified_skills = {}
-
-    for item in resume.skills:
-        if evidence_exists(item.evidence, resume_text) and skill_is_mentioned(
-            item.skill, item.evidence
-        ):
-            verified_skills[normalize_skill(item.skill)] = item
-
-    required = {
-        normalize_skill(skill): skill for skill in job.required_skills if skill.strip()
-    }
+    required = unique_requirements(job.required_skills)
 
     preferred = {
-        normalize_skill(skill): skill
-        for skill in job.preferred_skills
-        if skill.strip() and normalize_skill(skill) not in required
+        key: requirement
+        for key, requirement in unique_requirements(job.preferred_skills).items()
+        if key not in required
     }
 
-    matching = []
+    matching: dict[str, SkillEvidence] = {}
+    related: list[RelatedSkill] = []
+
     missing_required = []
     missing_preferred = []
 
-    for normalized, skill in required.items():
-        if normalized in verified_skills:
-            matching.append(verified_skills[normalized])
-        else:
-            missing_required.append(skill)
+    def match_group(
+        requirement: SkillRequirement,
+        missing: list[str],
+    ) -> bool:
+        for option in requirement.options:
+            canonical = normalize_skill(option)
 
-    for normalized, skill in preferred.items():
-        if normalized in verified_skills:
-            matching.append(verified_skills[normalized])
-        else:
-            missing_preferred.append(skill)
+            if canonical in verified:
+                matching[canonical] = verified[canonical]
+                return True
 
-    required_coverage = (
-        (len(required) - len(missing_required)) / len(required) if required else None
+        label = requirement_label(requirement)
+        missing.append(label)
+
+        for option in requirement.options:
+            related_skill = find_related_skill(
+                option,
+                verified,
+            )
+
+            if related_skill is not None:
+                related.append(
+                    RelatedSkill(
+                        requirement=label,
+                        skill=related_skill.skill,
+                        evidence=related_skill.evidence,
+                    )
+                )
+                break
+
+        return False
+
+    required_matched = sum(
+        match_group(requirement, missing_required) for requirement in required.values()
     )
 
-    preferred_coverage = (
-        (len(preferred) - len(missing_preferred)) / len(preferred)
-        if preferred
-        else None
+    preferred_matched = sum(
+        match_group(requirement, missing_preferred)
+        for requirement in preferred.values()
     )
 
-    if required_coverage is not None and preferred_coverage is not None:
-        score = (required_coverage * 0.8 + preferred_coverage * 0.2) * 100
+    required_coverage = calculate_coverage(
+        required_matched,
+        len(required),
+    )
 
-    elif required_coverage is not None:
-        score = required_coverage * 100
+    preferred_coverage = calculate_coverage(
+        preferred_matched,
+        len(preferred),
+    )
 
-    elif preferred_coverage is not None:
-        score = preferred_coverage * 100
+    score = calculate_score(
+        required_coverage,
+        preferred_coverage,
+    )
 
-    else:
-        score = None
+    (
+        experience_status,
+        experience_years,
+        experience_reason,
+    ) = evaluate_experience(
+        job,
+        resume,
+        resume_text,
+    )
 
-    minimum = job.minimum_experience
-    years = resume.total_experience_years
-
-    if minimum is None:
-        experience_status = "not_specified"
-
-    elif (
-        not math.isfinite(minimum)
-        or minimum < 0
-        or years is None
-        or not math.isfinite(years)
-        or years < 0
-        or not resume.experience_evidence
-        or not evidence_exists(
-            resume.experience_evidence,
-            resume_text,
-        )
-    ):
-        experience_status = "unknown"
-
-    elif years >= minimum:
-        experience_status = "met"
-
-    else:
-        experience_status = "below_minimum"
+    relevant_skills = {skill for group in [*required, *preferred] for skill in group}
 
     return MatchResult(
         filename=filename,
-        score=round(score, 2) if score is not None else None,
+        score=score,
         required_skill_coverage=(
             round(required_coverage * 100, 2) if required_coverage is not None else None
         ),
@@ -152,8 +267,19 @@ def calculate_match(
             if preferred_coverage is not None
             else None
         ),
-        matching_skills=matching,
+        matching_skills=list(matching.values()),
+        related_skills=related,
+        learning_skills=[
+            item for skill, item in learning.items() if skill in relevant_skills
+        ],
         missing_required_skills=missing_required,
         missing_preferred_skills=missing_preferred,
         experience_status=experience_status,
+        verified_experience_years=experience_years,
+        experience_reason=experience_reason,
+        recommendations=generate_recommendations(
+            missing_required,
+            missing_preferred,
+            experience_status,
+        ),
     )

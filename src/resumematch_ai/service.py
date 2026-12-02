@@ -11,6 +11,7 @@ from .config import (
 )
 from .document_reader import read_uploaded_document
 from .llm import get_job_description, get_resume
+from .matching import validate_job
 from .models import AnalysisError, BatchResult, MatchResult
 from .scoring import calculate_match
 
@@ -87,6 +88,8 @@ async def analyze_resumes(
 
     async with semaphore:
         job = await get_job_description(client, job_text)
+
+    validate_job(job, job_text)
 
     async def process_resume(
         filename: str,

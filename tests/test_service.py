@@ -2,7 +2,11 @@ import asyncio
 from unittest.mock import AsyncMock
 
 from resumematch_ai import service
-from resumematch_ai.models import JobDescription, Resume
+from resumematch_ai.models import (
+    JobDescription,
+    Resume,
+    SkillRequirement,
+)
 
 
 def test_bounded_concurrency(monkeypatch):
@@ -23,8 +27,7 @@ def test_bounded_concurrency(monkeypatch):
 
             return Resume(
                 skills=[],
-                total_experience_years=None,
-                experience_evidence=None,
+                experience=[],
             )
 
         finally:
@@ -39,9 +42,14 @@ def test_bounded_concurrency(monkeypatch):
     job_mock = AsyncMock(
         return_value=JobDescription(
             role="Engineer",
-            required_skills=["Python"],
+            required_skills=[
+                SkillRequirement(
+                    options=["Python"],
+                    evidence="Python developer",
+                )
+            ],
             preferred_skills=[],
-            minimum_experience=None,
+            experience_requirement=None,
         )
     )
 

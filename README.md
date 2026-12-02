@@ -121,7 +121,19 @@ Automated tests use mocked LLM responses and do not require external inference c
 - Use synthetic or redacted resumes.
 - Extracted document text is sent to Groq for inference.
 - Scanned and encrypted PDFs are not supported.
-- Skill matching currently uses normalized keywords and predefined aliases.
-- Scores represent documented skill alignment, not hiring suitability.
-- Evidence verification does not independently establish professional proficiency.
-- The application is intended as a development and portfolio demonstration.
+- Skill matching combines exact matching, normalized aliases,
+  contextual classification and curated skill relationships.
+- Related skills are reported separately and do not increase
+  the skill alignment score.
+- Contextual evidence validation may produce false positives
+  or false negatives.
+- Experience assessment uses explicitly stated durations
+  with comparable professional scopes.
+- Overlapping experience durations are not aggregated.
+- LLM extraction may vary across repeated requests.
+- Scores represent documented skill alignment,
+  not hiring suitability.
+- Evidence verification does not independently establish
+  professional proficiency.
+- The application is intended as a development
+  and portfolio demonstration.

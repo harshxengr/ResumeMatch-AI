@@ -72,7 +72,7 @@ def main() -> int:
     parser.add_argument(
         "--resume-folder",
         type=Path,
-        default=Path("resumes"),
+        default=Path("examples/resumes"),
     )
 
     args = parser.parse_args()

@@ -1,0 +1,104 @@
+{
+  "job": {
+    "role": "Backend AI Engineer",
+    "required_skills": [
+      "Python",
+      "FastAPI",
+      "PostgreSQL",
+      "Docker"
+    ],
+    "preferred_skills": [
+      "Redis",
+      "GitHub Actions"
+    ],
+    "minimum_experience": 2.0
+  },
+  "results": [
+    {
+      "filename": "sample_backend_engineer.docx",
+      "score": 100.0,
+      "required_skill_coverage": 100.0,
+      "preferred_skill_coverage": 100.0,
+      "matching_skills": [
+        {
+          "skill": "Python",
+          "evidence": "Built REST APIs using Python and FastAPI."
+        },
+        {
+          "skill": "FastAPI",
+          "evidence": "Built REST APIs using Python and FastAPI."
+        },
+        {
+          "skill": "PostgreSQL",
+          "evidence": "Designed relational databases using PostgreSQL."
+        },
+        {
+          "skill": "Docker",
+          "evidence": "Containerized applications using Docker."
+        },
+        {
+          "skill": "Redis",
+          "evidence": "Implemented Redis caching."
+        },
+        {
+          "skill": "GitHub Actions",
+          "evidence": "Automated testing using GitHub Actions."
+        }
+      ],
+      "missing_required_skills": [],
+      "missing_preferred_skills": [],
+      "experience_status": "met"
+    },
+    {
+      "filename": "sample_junior_developer.docx",
+      "score": 60.0,
+      "required_skill_coverage": 75.0,
+      "preferred_skill_coverage": 0.0,
+      "matching_skills": [
+        {
+          "skill": "Python",
+          "evidence": "Developed Python applications using FastAPI."
+        },
+        {
+          "skill": "FastAPI",
+          "evidence": "Developed Python applications using FastAPI."
+        },
+        {
+          "skill": "PostgreSQL",
+          "evidence": "Built database integrations using PostgreSQL."
+        }
+      ],
+      "missing_required_skills": [
+        "Docker"
+      ],
+      "missing_preferred_skills": [
+        "Redis",
+        "GitHub Actions"
+      ],
+      "experience_status": "below_minimum"
+    },
+    {
+      "filename": "sample_data_analyst.docx",
+      "score": 20.0,
+      "required_skill_coverage": 25.0,
+      "preferred_skill_coverage": 0.0,
+      "matching_skills": [
+        {
+          "skill": "Python",
+          "evidence": "Analyzed datasets using Python and Pandas."
+        }
+      ],
+      "missing_required_skills": [
+        "FastAPI",
+        "PostgreSQL",
+        "Docker"
+      ],
+      "missing_preferred_skills": [
+        "Redis",
+        "GitHub Actions"
+      ],
+      "experience_status": "met"
+    }
+  ],
+  "errors": []
+}

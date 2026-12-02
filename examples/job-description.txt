@@ -1,0 +1,13 @@
+Backend AI Engineer
+
+Required skills:
+- Python
+- FastAPI
+- PostgreSQL
+- Docker
+
+Preferred skills:
+- Redis
+- GitHub Actions
+
+Minimum experience: 2 years.

@@ -1,19 +1,35 @@
-# Environment variables & API keys
+# Environment variables
 .env
 .env.*
 !.env.example
 
 # Virtual environments
-venv/
 .venv/
+venv/
 env/
 
-# Python bytecode & cache
+# Python cache
 __pycache__/
 *.py[cod]
 *$py.class
 
-# IDE & OS files
+# Testing and linting
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Local documents and reports
+/resumes/
+/reports/
+
+# IDE and operating system
 .vscode/
 .idea/
 .DS_Store

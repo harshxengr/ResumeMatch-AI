@@ -1,53 +1,116 @@
 # ResumeMatch AI
 
-A small command-line program that compares resumes with a job description using
-the Groq API. It supports PDF and DOCX resumes.
+An explainable AI-powered resume analysis and skill gap assessment application built with Python, FastAPI and Groq.
 
-## Start the project
+## Features
 
-1. Install [uv](https://docs.astral.sh/uv/) if it is not installed.
-2. In the project folder, install dependencies:
+- PDF and DOCX document processing
+- Structured LLM information extraction
+- Evidence-backed skill matching
+- Deterministic compatibility scoring
+- Asynchronous batch processing
+- REST API with Swagger documentation
+- Single-page web interface
+- Command-line interface
+- LLM latency and token usage logging
+- Automated unit and integration tests
 
-   ```bash
-   uv sync
-   ```
+## Tech Stack
 
-3. Copy `.env.example` to `.env` and add your Groq API key:
+Python 3.12, FastAPI, Groq, Pydantic, asyncio, Pypdf, python-docx, HTML, CSS, JavaScript, pytest, Ruff and uv.
 
-   ```bash
-   cp .env.example .env
-   ```
+## Architecture
 
-4. Put your job description in a text file named `job-description.txt`.
-5. Put PDF or DOCX resumes in a folder named `resumes`.
-6. Run:
-
-   ```bash
-   uv run python main.py --job-description job-description.txt --resume-folder resumes
-   ```
-
-The program prints each candidate's match score and details, ranked from highest
-score to lowest.
-
-## How matching works
-
-1. The AI turns the job description into structured job details.
-2. For each resume, the AI extracts structured candidate details.
-3. Those details and the job details are passed to the AI to create a match score.
-
-The job description is processed once. The resume details from step 2 are passed
-directly into step 3.
-
-## Run tests
-
-```bash
-uv run --group dev pytest
+```text
+Web UI / CLI
+     |
+Analysis Service
+     |
+Document Validation
+     |
+Structured LLM Extraction
+     |
+Evidence Validation
+     |
+Deterministic Scoring
+     |
+Analysis Report
 ```
 
-## Code layout
+## Getting Started
 
-- `models.py`: Data models for jobs, resumes, and match results
-- `config.py`: Loads the Groq API key
-- `document_reader.py`: Reads PDF, DOCX, and text files
-- `llm.py`: Sends prompts to Groq and parses the responses
-- `cli.py`: Runs the program
+Clone the repository:
+
+```bash
+git clone https://github.com/harshxengr/ResumeMatch-AI.git
+cd ResumeMatch-AI
+```
+
+Install dependencies:
+
+```bash
+uv sync
+```
+
+Configure environment variables:
+
+```bash
+cp .env.example .env
+```
+
+Add your Groq API key to the `.env` file.
+
+## Run the Web Application
+
+```bash
+uv run uvicorn resumematch_ai.api:app --reload
+```
+
+- Web interface: http://localhost:8000
+- API documentation: http://localhost:8000/docs
+- Health check: http://localhost:8000/health
+
+## Run the CLI
+
+Generate fictional sample resumes:
+
+```bash
+uv run python examples/generate_samples.py
+```
+
+Analyze the sample documents:
+
+```bash
+uv run resumematch-ai \
+    --job-description examples/job-description.txt \
+    --resume-folder examples/resumes
+```
+
+## Scoring Methodology
+
+The LLM extracts structured job requirements and resume skills with supporting evidence. Python calculates the final skill alignment score.
+
+- Required skills: 80%
+- Preferred skills: 20%
+
+If only one category is specified, it receives the full weight. Experience requirements are evaluated separately.
+
+## Testing
+
+```bash
+uv run pytest -v
+uv run ruff check .
+uv run ruff format --check .
+```
+
+Automated tests use mocked LLM responses and do not require external inference calls.
+
+## Privacy and Limitations
+
+- Use synthetic or redacted resumes.
+- Extracted document text is sent to Groq for inference.
+- Scanned and encrypted PDFs are not supported.
+- Skill matching currently uses normalized keywords and predefined aliases.
+- Scores represent documented skill alignment, not hiring suitability.
+- Evidence verification does not independently establish professional proficiency.
+- The application is intended as a development and portfolio demonstration.

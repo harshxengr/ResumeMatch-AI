@@ -6,26 +6,29 @@ from pathlib import Path
 from groq import APIError, AsyncGroq
 from pydantic import ValidationError
 
-from .config import get_api_key
-from .document_reader import (
-    MAX_FILE_SIZE,
-    read_text,
-    supported_resume_files,
-)
-from .service import (
+from .config import (
+    ANALYSIS_TIMEOUT,
+    GROQ_MAX_RETRIES,
+    GROQ_TIMEOUT,
     MAX_CONCURRENT_REQUESTS,
+    MAX_FILE_SIZE,
     MAX_FILES,
-    analyze_resumes,
+    configure_logging,
+    get_api_key,
 )
+from .document_reader import read_text, supported_resume_files
+from .service import analyze_resumes
 
 
-async def run(args) -> int:
-
+async def run(args: argparse.Namespace) -> int:
     job_text = read_text(args.job_description)
     files = supported_resume_files(args.resume_folder)
 
     if not 1 <= len(files) <= MAX_FILES:
-        print(f"Provide between 1 and {MAX_FILES} resumes.")
+        print(
+            f"Provide between 1 and {MAX_FILES} resumes.",
+            file=sys.stderr,
+        )
         return 1
 
     documents = []
@@ -34,17 +37,21 @@ async def run(args) -> int:
         with file.open("rb") as stream:
             documents.append((file.name, stream.read(MAX_FILE_SIZE + 1)))
 
+    api_key = get_api_key()
+    configure_logging()
+
     async with AsyncGroq(
-        api_key=get_api_key(),
-        timeout=30.0,
-        max_retries=2,
+        api_key=api_key,
+        timeout=GROQ_TIMEOUT,
+        max_retries=GROQ_MAX_RETRIES,
     ) as client:
-        result = await analyze_resumes(
-            client=client,
-            job_text=job_text,
-            documents=documents,
-            semaphore=asyncio.Semaphore(MAX_CONCURRENT_REQUESTS),
-        )
+        async with asyncio.timeout(ANALYSIS_TIMEOUT):
+            result = await analyze_resumes(
+                client=client,
+                job_text=job_text,
+                documents=documents,
+                semaphore=asyncio.Semaphore(MAX_CONCURRENT_REQUESTS),
+            )
 
     print(result.model_dump_json(indent=2))
 
@@ -52,7 +59,6 @@ async def run(args) -> int:
 
 
 def main() -> int:
-
     parser = argparse.ArgumentParser(
         description="AI-powered resume analysis",
     )
@@ -73,6 +79,10 @@ def main() -> int:
 
     try:
         return asyncio.run(run(args))
+
+    except TimeoutError:
+        print("Analysis timed out.", file=sys.stderr)
+        return 1
 
     except (APIError, ValidationError, RuntimeError):
         print("Analysis failed.", file=sys.stderr)

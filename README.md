@@ -29,6 +29,15 @@ the Groq API. It supports PDF and DOCX resumes.
 The program prints each candidate's match score and details, ranked from highest
 score to lowest.
 
+## How matching works
+
+1. The AI turns the job description into structured job details.
+2. For each resume, the AI extracts structured candidate details.
+3. Those details and the job details are passed to the AI to create a match score.
+
+The job description is processed once. The resume details from step 2 are passed
+directly into step 3.
+
 ## Run tests
 
 ```bash

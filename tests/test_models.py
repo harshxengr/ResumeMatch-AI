@@ -1,17 +1,35 @@
 import pytest
 from pydantic import ValidationError
 
-from resumematch_ai.models import MatchResult, Resume
+from resumematch_ai.models import JobDescription
 
 
-def test_resume_uses_independent_list_defaults():
-    first = Resume()
-    second = Resume()
-    first.skills.append("Python")
+def test_job_description_validation():
 
-    assert second.skills == []
+    job = JobDescription(
+        role="Backend Engineer",
+        required_skills=["Python"],
+        preferred_skills=["Docker"],
+        minimum_experience=None,
+    )
+
+    assert job.role == "Backend Engineer"
+    assert job.required_skills == ["Python"]
 
 
-def test_match_score_is_bounded():
+def test_missing_required_fields():
+
     with pytest.raises(ValidationError):
-        MatchResult(score=101)
+        JobDescription(role="Engineer")
+
+
+def test_extra_fields_are_rejected():
+
+    with pytest.raises(ValidationError):
+        JobDescription(
+            role="Engineer",
+            required_skills=[],
+            preferred_skills=[],
+            minimum_experience=None,
+            unexpected_field="invalid",
+        )

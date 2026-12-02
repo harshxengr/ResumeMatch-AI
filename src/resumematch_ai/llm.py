@@ -1,78 +1,79 @@
-import json
+import os
 
-from groq import Groq
+from groq import AsyncGroq
+from pydantic import BaseModel
 
-from .models import JobDescription, MatchResult, Resume
+from .models import JobDescription, Resume
+from .prompts import (
+    JOB_EXTRACTION_PROMPT,
+    RESUME_EXTRACTION_PROMPT,
+)
+
+DEFAULT_MODEL = "openai/gpt-oss-120b"
 
 
-MODEL = "openai/gpt-oss-120b"
+async def structured_response[T: BaseModel](
+    client: AsyncGroq,
+    prompt: str,
+    text: str,
+    schema: type[T],
+) -> T:
 
-
-def get_json_response(
-    client: Groq, system_prompt: str, user_prompt: str
-) -> dict:
-    response = client.chat.completions.create(
-        model=MODEL,
+    response = await client.chat.completions.create(
+        model=os.getenv("GROQ_MODEL", DEFAULT_MODEL),
         messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
+            {
+                "role": "system",
+                "content": prompt,
+            },
+            {
+                "role": "user",
+                "content": text,
+            },
         ],
-        response_format={"type": "json_object"},
+        response_format={
+            "type": "json_schema",
+            "json_schema": {
+                "name": schema.__name__,
+                "strict": True,
+                "schema": schema.model_json_schema(),
+            },
+        },
     )
-    content = response.choices[0].message.content
-    if not content:
-        raise ValueError("The AI returned an empty response.")
-    return json.loads(content)
+
+    if not response.choices:
+        raise RuntimeError("No response received from the model.")
+
+    choice = response.choices[0]
+    content = choice.message.content
+
+    if not content or choice.finish_reason != "stop":
+        raise RuntimeError("Incomplete response from the model.")
+
+    return schema.model_validate_json(content)
 
 
-def get_job_description(client: Groq, text: str) -> JobDescription:
-    system_prompt = f"""Extract job information as JSON matching this schema:
-{json.dumps(JobDescription.model_json_schema())}
+async def get_job_description(
+    client: AsyncGroq,
+    text: str,
+) -> JobDescription:
 
-Do not invent information. Use null or empty lists when information is missing."""
-    data = get_json_response(
-        client,
-        system_prompt,
-        f"Extract the job information from this text:\n\n{text}",
+    return await structured_response(
+        client=client,
+        prompt=JOB_EXTRACTION_PROMPT,
+        text=text,
+        schema=JobDescription,
     )
-    return JobDescription.model_validate(data)
 
 
-def get_resume(client: Groq, text: str) -> Resume:
-    system_prompt = f"""Extract resume information as JSON matching this schema:
-{json.dumps(Resume.model_json_schema())}
+async def get_resume(
+    client: AsyncGroq,
+    text: str,
+) -> Resume:
 
-Include skills mentioned anywhere in the resume and include internships as
-experience. Do not invent information. Use null or empty lists when information
-is missing."""
-    data = get_json_response(
-        client,
-        system_prompt,
-        f"Extract information from this resume:\n\n{text}",
+    return await structured_response(
+        client=client,
+        prompt=RESUME_EXTRACTION_PROMPT,
+        text=text,
+        schema=Resume,
     )
-    return Resume.model_validate(data)
-
-
-def get_match(client: Groq, job: JobDescription, resume: Resume) -> MatchResult:
-    system_prompt = f"""Compare the resume to the job description fairly.
-Return JSON matching this schema:
-{json.dumps(MatchResult.model_json_schema())}
-
-Give a score from 0 to 100. Include matching skills, missing important skills,
-whether the experience requirement is met, and a short final verdict. Do not
-invent information."""
-    user_prompt = f"""Job description:
-{job.model_dump_json()}
-
-Resume:
-{resume.model_dump_json()}"""
-    data = get_json_response(client, system_prompt, user_prompt)
-    return MatchResult.model_validate(data)
-
-
-def match_resume_chain(
-    client: Groq, job: JobDescription, resume_text: str
-) -> tuple[Resume, MatchResult]:
-    resume = get_resume(client, resume_text)
-    match = get_match(client, job, resume)
-    return resume, match

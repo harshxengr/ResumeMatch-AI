@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ResumeMatch AI</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f5f7fb;
+            color: #172033;
+            font-family: system-ui, sans-serif;
+            line-height: 1.6;
+        }
+
+        main {
+            max-width: 850px;
+            margin: 45px auto;
+            padding: 20px;
+        }
+
+        header {
+            margin-bottom: 28px;
+        }
+
+        h1 {
+            font-size: 34px;
+            margin-bottom: 4px;
+            letter-spacing: -1px;
+        }
+
+        h2,
+        h3,
+        p {
+            margin-top: 0;
+        }
+
+        .muted {
+            color: #64748b;
+        }
+
+        .card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 3px 12px #00000005;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 180px;
+            resize: vertical;
+            padding: 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font: inherit;
+            margin-bottom: 20px;
+        }
+
+        input[type="file"] {
+            width: 100%;
+            padding: 20px;
+            border: 2px dashed #cbd5e1;
+            border-radius: 8px;
+            background: #f8fafc;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        button:disabled {
+            opacity: .6;
+            cursor: wait;
+        }
+
+        .score {
+            font-size: 38px;
+            font-weight: 700;
+            color: #2563eb;
+            margin-bottom: 10px;
+        }
+
+        progress {
+            width: 100%;
+            height: 12px;
+            accent-color: #2563eb;
+        }
+
+        .columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .matched {
+            color: #15803d;
+        }
+
+        .missing {
+            color: #b45309;
+        }
+
+        .error {
+            color: #b91c1c;
+        }
+
+        .evidence {
+            padding: 12px;
+            background: #f1f5f9;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            overflow-wrap: anywhere;
+        }
+
+        footer {
+            text-align: center;
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 30px;
+        }
+
+        a {
+            color: #2563eb;
+        }
+
+        @media (max-width: 600px) {
+            main {
+                margin: 12px auto;
+                padding: 12px;
+            }
+
+            .card {
+                padding: 18px;
+            }
+
+            .columns {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+
+        <header>
+            <h1>ResumeMatch AI</h1>
+
+            <p class="muted">
+                Explainable AI-powered resume analysis
+                and skill gap assessment.
+            </p>
+
+            <a href="/docs" target="_blank" rel="noopener">
+                API Documentation
+            </a>
+
+            &nbsp; · &nbsp;
+
+            <a href="https://github.com/harshxengr/ResumeMatch-AI" target="_blank" rel="noopener">
+                GitHub
+            </a>
+        </header>
+
+        <section class="card">
+
+            <form id="analysis-form">
+
+                <label for="job-description">
+                    Job Description
+                </label>
+
+                <textarea id="job-description" name="job_description" placeholder="Paste the job description..."
+                    maxlength="20000" required></textarea>
+
+                <label for="files">
+                    Upload Resumes
+                </label>
+
+                <input type="file" id="files" name="files" accept=".pdf,.docx" multiple required>
+
+                <p class="muted">
+                    PDF or DOCX · Maximum 5 files · 5 MB each
+                </p>
+
+                <p class="muted">
+                    Documents are processed using Groq AI.
+                    Use synthetic or redacted resumes for this demo.
+                </p>
+
+                <button type="submit" id="analyze-button">
+                    Analyze Resumes
+                </button>
+
+            </form>
+
+        </section>
+
+        <p id="status" role="status" aria-live="polite"></p>
+
+        <section id="results"></section>
+
+        <footer>
+            Built with Python, FastAPI, Groq and Pydantic.
+            <br>
+            Scores indicate documented skill alignment,
+            not hiring suitability.
+        </footer>
+
+    </main>
+
+    <script>
+        const form = document.getElementById("analysis-form");
+        const button = document.getElementById("analyze-button");
+        const status = document.getElementById("status");
+        const results = document.getElementById("results");
+        const files = document.getElementById("files");
+
+        function element(tag, text, className = "") {
+            const node = document.createElement(tag);
+
+            node.textContent = text;
+            node.className = className;
+
+            return node;
+        }
+
+        function skillList(title, skills, className) {
+            const container = document.createElement("div");
+
+            container.append(element("h3", title));
+
+            const list = document.createElement("ul");
+
+            if (!skills.length) {
+                list.append(element("li", "None"));
+            }
+
+            for (const skill of skills) {
+                list.append(element("li", skill, className));
+            }
+
+            container.append(list);
+
+            return container;
+        }
+
+        function renderResults(data) {
+
+            results.append(
+                element("h2", data.job.role + " — Analysis")
+            );
+
+            for (const item of data.results) {
+
+                const card = document.createElement("article");
+                card.className = "card";
+
+                card.append(element("h3", item.filename));
+
+                card.append(
+                    element("p", "Skill alignment", "muted")
+                );
+
+                card.append(
+                    element(
+                        "div",
+                        item.score === null
+                            ? "Not available"
+                            : `${item.score.toFixed(1)}%`,
+                        "score"
+                    )
+                );
+
+                if (item.score !== null) {
+                    const progress = document.createElement("progress");
+
+                    progress.max = 100;
+                    progress.value = item.score;
+
+                    card.append(progress);
+                }
+
+                const columns = document.createElement("div");
+                columns.className = "columns";
+
+                columns.append(
+                    skillList(
+                        "Matching skills",
+                        item.matching_skills.map(s => s.skill),
+                        "matched"
+                    ),
+                    skillList(
+                        "Required skills — evidence not found",
+                        item.missing_required_skills,
+                        "missing"
+                    )
+                );
+
+                card.append(columns);
+
+                card.append(
+                    skillList(
+                        "Preferred skills — evidence not found",
+                        item.missing_preferred_skills,
+                        "missing"
+                    )
+                );
+
+                const experienceLabels = {
+                    met: "Stated minimum met",
+                    below_minimum: "Stated experience below minimum",
+                    unknown: "Insufficient information",
+                    not_specified: "Not specified by employer"
+                };
+
+                card.append(
+                    element(
+                        "p",
+                        "Experience: " +
+                        experienceLabels[item.experience_status]
+                    )
+                );
+
+                card.append(element("h3", "Supporting evidence"));
+
+                for (const skill of item.matching_skills) {
+                    card.append(
+                        element(
+                            "div",
+                            `${skill.skill}: ${skill.evidence}`,
+                            "evidence"
+                        )
+                    );
+                }
+
+                results.append(card);
+            }
+
+            for (const error of data.errors) {
+                results.append(
+                    element(
+                        "p",
+                        `${error.filename}: ${error.message}`,
+                        "error"
+                    )
+                );
+            }
+        }
+
+        form.addEventListener("submit", async (event) => {
+
+            event.preventDefault();
+
+            results.replaceChildren();
+            status.className = "";
+
+            if (files.files.length > 5) {
+                status.textContent = "Upload a maximum of 5 files.";
+                return;
+            }
+
+            for (const file of files.files) {
+                if (file.size > 5 * 1024 * 1024) {
+                    status.textContent = `${file.name} exceeds 5 MB.`;
+                    return;
+                }
+            }
+
+            button.disabled = true;
+            button.textContent = "Analyzing...";
+            status.textContent = "Processing your documents...";
+
+            try {
+                const response = await fetch("/api/v1/analyze", {
+                    method: "POST",
+                    body: new FormData(form)
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        typeof data.detail === "string"
+                            ? data.detail
+                            : "Unable to process the request."
+                    );
+                }
+
+                renderResults(data);
+
+                status.textContent =
+                    `Processed ${data.results.length} resume(s). ` +
+                    `${data.errors.length} failed.`;
+
+            } catch (error) {
+                status.textContent = error.message;
+                status.className = "error";
+
+            } finally {
+                button.disabled = false;
+                button.textContent = "Analyze Resumes";
+            }
+        });
+    </script>
+
+</body>
+
+</html>

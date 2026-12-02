@@ -1,42 +1,56 @@
-from pydantic import BaseModel, Field
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
-class JobDescription(BaseModel):
+class ExtractionModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class JobDescription(ExtractionModel):
     role: str
-    required_skills: list[str] = Field(default_factory=list)
-    preferred_skills: list[str] = Field(default_factory=list)
-    minimum_experience: float | None = None
-    education_requirements: list[str] = Field(default_factory=list)
-    responsibilities: list[str] = Field(default_factory=list)
+    required_skills: list[str]
+    preferred_skills: list[str]
+    minimum_experience: float | None
 
 
-class Experience(BaseModel):
-    company: str | None = None
-    role: str | None = None
-    duration: str | None = None
-    description: str | None = None
-    skills_used: list[str] = Field(default_factory=list)
+class SkillEvidence(ExtractionModel):
+    skill: str
+    evidence: str
 
 
-class Resume(BaseModel):
-    name: str | None = None
-    email: str | None = None
-    phone: str | None = None
-    total_experience_years: float | None = None
-    skills: list[str] = Field(default_factory=list)
-    experiences: list[Experience] = Field(default_factory=list)
-    education: list[str] = Field(default_factory=list)
-    projects: list[str] = Field(default_factory=list)
-    certifications: list[str] = Field(default_factory=list)
-
-
-class MatchDetails(BaseModel):
-    matching_skills: list[str] = Field(default_factory=list)
-    missing_important_skills: list[str] = Field(default_factory=list)
-    experience_requirement_met: bool = False
-    final_verdict: str = ""
+class Resume(ExtractionModel):
+    skills: list[SkillEvidence]
+    total_experience_years: float | None
+    experience_evidence: str | None
 
 
 class MatchResult(BaseModel):
-    score: float = Field(ge=0, le=100)
-    details: MatchDetails = Field(default_factory=MatchDetails)
+    filename: str
+
+    score: float | None = Field(ge=0, le=100)
+
+    required_skill_coverage: float | None
+    preferred_skill_coverage: float | None
+
+    matching_skills: list[SkillEvidence]
+    missing_required_skills: list[str]
+    missing_preferred_skills: list[str]
+
+    experience_status: Literal[
+        "met",
+        "below_minimum",
+        "unknown",
+        "not_specified",
+    ]
+
+
+class AnalysisError(BaseModel):
+    filename: str
+    message: str
+
+
+class BatchResult(BaseModel):
+    job: JobDescription
+    results: list[MatchResult]
+    errors: list[AnalysisError]

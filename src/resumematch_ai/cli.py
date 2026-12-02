@@ -1,52 +1,83 @@
 import argparse
+import asyncio
+import sys
 from pathlib import Path
 
-from groq import Groq
+from groq import APIError, AsyncGroq
+from pydantic import ValidationError
 
 from .config import get_api_key
-from .document_reader import read_document, read_text, supported_resume_files
-from .llm import get_job_description, match_resume_chain
+from .document_reader import (
+    MAX_FILE_SIZE,
+    read_text,
+    supported_resume_files,
+)
+from .service import (
+    MAX_CONCURRENT_REQUESTS,
+    MAX_FILES,
+    analyze_resumes,
+)
+
+
+async def run(args) -> int:
+
+    job_text = read_text(args.job_description)
+    files = supported_resume_files(args.resume_folder)
+
+    if not 1 <= len(files) <= MAX_FILES:
+        print(f"Provide between 1 and {MAX_FILES} resumes.")
+        return 1
+
+    documents = []
+
+    for file in files:
+        with file.open("rb") as stream:
+            documents.append((file.name, stream.read(MAX_FILE_SIZE + 1)))
+
+    async with AsyncGroq(
+        api_key=get_api_key(),
+        timeout=30.0,
+        max_retries=2,
+    ) as client:
+        result = await analyze_resumes(
+            client=client,
+            job_text=job_text,
+            documents=documents,
+            semaphore=asyncio.Semaphore(MAX_CONCURRENT_REQUESTS),
+        )
+
+    print(result.model_dump_json(indent=2))
+
+    return 0 if result.results else 1
 
 
 def main() -> int:
+
     parser = argparse.ArgumentParser(
-        description="Compare resumes with a job description."
+        description="AI-powered resume analysis",
     )
+
     parser.add_argument(
         "--job-description",
         type=Path,
         required=True,
-        help="Text file containing the job description.",
     )
+
     parser.add_argument(
         "--resume-folder",
         type=Path,
         default=Path("resumes"),
-        help="Folder containing PDF or DOCX resumes.",
     )
+
     args = parser.parse_args()
 
-    client = Groq(api_key=get_api_key())
-    job_text = read_text(args.job_description)
-    job = get_job_description(client, job_text)
-    resume_files = supported_resume_files(args.resume_folder)
+    try:
+        return asyncio.run(run(args))
 
-    if not resume_files:
-        print(f"No PDF or DOCX resumes found in {args.resume_folder}")
+    except (APIError, ValidationError, RuntimeError):
+        print("Analysis failed.", file=sys.stderr)
         return 1
 
-    results = []
-    for file_path in resume_files:
-        print(f"Reading {file_path.name}...")
-        resume_text = read_document(file_path)
-        resume, match = match_resume_chain(client, job, resume_text)
-        results.append((resume.name or file_path.name, match))
-
-    results.sort(key=lambda result: result[1].score, reverse=True)
-
-    print("\nResume match results:")
-    for name, match in results:
-        print(f"\n{name}: {match.score:.1f}%")
-        print(match.details.model_dump_json(indent=2))
-
-    return 0
+    except (OSError, ValueError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1

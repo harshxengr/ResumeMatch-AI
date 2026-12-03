@@ -137,3 +137,28 @@ Automated tests use mocked LLM responses and do not require external inference c
   professional proficiency.
 - The application is intended as a development
   and portfolio demonstration.
+
+## Live Demo
+
+[Launch ResumeMatch AI](https://resumematch-ai-kt0v.onrender.com)
+
+[Interactive API Documentation](https://resumematch-ai-kt0v.onrender.com/docs)
+
+The public demo includes a saved AI analysis of fictional
+resumes. Live inference requires a private access token.
+
+The application is hosted on Render's free tier and may
+experience cold starts after inactivity.
+
+## Deployment
+
+The application is containerized using Docker and deployed
+as a single Render web service.
+
+- Python 3.12 runtime
+- Reproducible dependencies using uv.lock
+- Non-root container user
+- Environment-based secret management
+- FastAPI health endpoint
+- Protected live inference
+- GitHub-based automatic deployments

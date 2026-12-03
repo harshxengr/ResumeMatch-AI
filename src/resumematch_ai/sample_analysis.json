@@ -1,0 +1,256 @@
+{
+  "job": {
+    "role": "Backend AI Engineer",
+    "required_skills": [
+      {
+        "options": [
+          "Python"
+        ],
+        "evidence": "Python"
+      },
+      {
+        "options": [
+          "FastAPI"
+        ],
+        "evidence": "FastAPI"
+      },
+      {
+        "options": [
+          "PostgreSQL"
+        ],
+        "evidence": "PostgreSQL"
+      },
+      {
+        "options": [
+          "Docker"
+        ],
+        "evidence": "Docker"
+      }
+    ],
+    "preferred_skills": [
+      {
+        "options": [
+          "Redis"
+        ],
+        "evidence": "Redis"
+      },
+      {
+        "options": [
+          "GitHub Actions"
+        ],
+        "evidence": "GitHub Actions"
+      }
+    ],
+    "experience_requirement": {
+      "years": 2.0,
+      "scope": "backend engineering",
+      "evidence": "Minimum experience: 2 years of backend engineering experience."
+    }
+  },
+  "results": [
+    {
+      "filename": "sample_backend_engineer.docx",
+      "score": 100.0,
+      "required_skill_coverage": 100.0,
+      "preferred_skill_coverage": 100.0,
+      "matching_skills": [
+        {
+          "skill": "Python",
+          "evidence": "Built REST APIs using Python and FastAPI.",
+          "status": "used"
+        },
+        {
+          "skill": "FastAPI",
+          "evidence": "Built REST APIs using Python and FastAPI.",
+          "status": "used"
+        },
+        {
+          "skill": "PostgreSQL",
+          "evidence": "Designed relational databases using PostgreSQL.",
+          "status": "used"
+        },
+        {
+          "skill": "Docker",
+          "evidence": "Containerized applications using Docker.",
+          "status": "used"
+        },
+        {
+          "skill": "Redis",
+          "evidence": "Implemented Redis caching.",
+          "status": "used"
+        },
+        {
+          "skill": "GitHub Actions",
+          "evidence": "Automated testing using GitHub Actions.",
+          "status": "used"
+        }
+      ],
+      "related_skills": [],
+      "learning_skills": [],
+      "missing_required_skills": [],
+      "missing_preferred_skills": [],
+      "experience_status": "met",
+      "verified_experience_years": 3.0,
+      "experience_reason": "The documented experience meets the stated minimum.",
+      "recommendations": [
+        "No additional skill gaps were identified from the extracted requirements. Review whether the requirements and supporting evidence are complete."
+      ]
+    },
+    {
+      "filename": "sample_junior_developer.docx",
+      "score": 60.0,
+      "required_skill_coverage": 75.0,
+      "preferred_skill_coverage": 0.0,
+      "matching_skills": [
+        {
+          "skill": "Python",
+          "evidence": "Developed Python applications using FastAPI.",
+          "status": "used"
+        },
+        {
+          "skill": "FastAPI",
+          "evidence": "Developed Python applications using FastAPI.",
+          "status": "used"
+        },
+        {
+          "skill": "PostgreSQL",
+          "evidence": "Built database integrations using PostgreSQL.",
+          "status": "used"
+        }
+      ],
+      "related_skills": [],
+      "learning_skills": [],
+      "missing_required_skills": [
+        "Docker"
+      ],
+      "missing_preferred_skills": [
+        "Redis",
+        "GitHub Actions"
+      ],
+      "experience_status": "below_minimum",
+      "verified_experience_years": 1.0,
+      "experience_reason": "The documented comparable experience is below the stated minimum.",
+      "recommendations": [
+        "Prioritize Docker. If you already possess this competency, add truthful supporting evidence. Otherwise, develop it through practical work.",
+        "Consider developing or documenting Redis as a preferred competency.",
+        "Consider developing or documenting GitHub Actions as a preferred competency.",
+        "The documented experience is below the stated requirement. Do not inflate it."
+      ]
+    },
+    {
+      "filename": "sample_learning_developer.docx",
+      "score": 40.0,
+      "required_skill_coverage": 50.0,
+      "preferred_skill_coverage": 0.0,
+      "matching_skills": [
+        {
+          "skill": "Python",
+          "evidence": "Built Python applications using FastAPI.",
+          "status": "used"
+        },
+        {
+          "skill": "FastAPI",
+          "evidence": "Built Python applications using FastAPI.",
+          "status": "used"
+        }
+      ],
+      "related_skills": [],
+      "learning_skills": [
+        {
+          "skill": "Redis",
+          "evidence": "Currently learning Redis.",
+          "status": "learning"
+        }
+      ],
+      "missing_required_skills": [
+        "PostgreSQL",
+        "Docker"
+      ],
+      "missing_preferred_skills": [
+        "Redis",
+        "GitHub Actions"
+      ],
+      "experience_status": "unknown",
+      "verified_experience_years": null,
+      "experience_reason": "No verified experience duration with a comparable scope was found.",
+      "recommendations": [
+        "Prioritize PostgreSQL. If you already possess this competency, add truthful supporting evidence. Otherwise, develop it through practical work.",
+        "Prioritize Docker. If you already possess this competency, add truthful supporting evidence. Otherwise, develop it through practical work.",
+        "Consider developing or documenting Redis as a preferred competency.",
+        "Consider developing or documenting GitHub Actions as a preferred competency.",
+        "Clarify the duration and scope of your relevant professional experience."
+      ]
+    },
+    {
+      "filename": "sample_data_analyst.docx",
+      "score": 20.0,
+      "required_skill_coverage": 25.0,
+      "preferred_skill_coverage": 0.0,
+      "matching_skills": [
+        {
+          "skill": "Python",
+          "evidence": "Analyzed datasets using Python and Pandas.",
+          "status": "used"
+        }
+      ],
+      "related_skills": [],
+      "learning_skills": [],
+      "missing_required_skills": [
+        "FastAPI",
+        "PostgreSQL",
+        "Docker"
+      ],
+      "missing_preferred_skills": [
+        "Redis",
+        "GitHub Actions"
+      ],
+      "experience_status": "unknown",
+      "verified_experience_years": null,
+      "experience_reason": "No verified experience duration with a comparable scope was found.",
+      "recommendations": [
+        "Prioritize FastAPI. If you already possess this competency, add truthful supporting evidence. Otherwise, develop it through practical work.",
+        "Prioritize PostgreSQL. If you already possess this competency, add truthful supporting evidence. Otherwise, develop it through practical work.",
+        "Prioritize Docker. If you already possess this competency, add truthful supporting evidence. Otherwise, develop it through practical work.",
+        "Consider developing or documenting Redis as a preferred competency.",
+        "Consider developing or documenting GitHub Actions as a preferred competency.",
+        "Clarify the duration and scope of your relevant professional experience."
+      ]
+    },
+    {
+      "filename": "sample_related_skills.docx",
+      "score": 20.0,
+      "required_skill_coverage": 25.0,
+      "preferred_skill_coverage": 0.0,
+      "matching_skills": [
+        {
+          "skill": "Python",
+          "evidence": "Developed Python applications using Flask.",
+          "status": "used"
+        }
+      ],
+      "related_skills": [],
+      "learning_skills": [],
+      "missing_required_skills": [
+        "FastAPI",
+        "PostgreSQL",
+        "Docker"
+      ],
+      "missing_preferred_skills": [
+        "Redis",
+        "GitHub Actions"
+      ],
+      "experience_status": "unknown",
+      "verified_experience_years": null,
+      "experience_reason": "No verified experience duration with a comparable scope was found.",
+      "recommendations": [
+        "Prioritize FastAPI. If you already possess this competency, add truthful supporting evidence. Otherwise, develop it through practical work.",
+        "Prioritize PostgreSQL. If you already possess this competency, add truthful supporting evidence. Otherwise, develop it through practical work.",
+        "Prioritize Docker. If you already possess this competency, add truthful supporting evidence. Otherwise, develop it through practical work.",
+        "Consider developing or documenting Redis as a preferred competency.",
+        "Consider developing or documenting GitHub Actions as a preferred competency.",
+        "Clarify the duration and scope of your relevant professional experience."
+      ]
+    }
+  ],
+  "errors": []
+}

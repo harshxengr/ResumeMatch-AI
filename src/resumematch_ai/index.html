@@ -166,6 +166,23 @@
                 grid-template-columns: 1fr;
             }
         }
+
+        input[type="password"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font: inherit;
+            margin-bottom: 10px;
+        }
+
+        #sample-button {
+            background: #0f766e;
+        }
+
+        #sample-button:hover {
+            background: #115e59;
+        }
     </style>
 </head>
 
@@ -217,12 +234,37 @@
                     Use synthetic or redacted resumes for this demo.
                 </p>
 
+                <label for="demo-token">
+                    Demo Access Token
+                </label>
+
+                <input type="password" id="demo-token" placeholder="Required for hosted live analysis"
+                    autocomplete="off">
+
+                <p class="muted">
+                    Live analysis on the hosted demo requires an access token.
+                    You can explore the sample analysis without one.
+                </p>
+
                 <button type="submit" id="analyze-button">
                     Analyze Resumes
                 </button>
 
             </form>
 
+        </section>
+
+        <section class="card">
+            <h2>Explore ResumeMatch AI</h2>
+
+            <p class="muted">
+                View a saved AI analysis of five fictional resumes.
+                No access token is required.
+            </p>
+
+            <button type="button" id="sample-button">
+                Try Sample Demo
+            </button>
         </section>
 
         <p id="status" role="status" aria-live="polite"></p>
@@ -244,6 +286,8 @@
         const status = document.getElementById("status");
         const results = document.getElementById("results");
         const files = document.getElementById("files");
+        const sampleButton = document.getElementById("sample-button");
+        const demoToken = document.getElementById("demo-token");
 
         function element(tag, text, className = "") {
             const node = document.createElement(tag);
@@ -454,6 +498,40 @@
             }
         }
 
+        sampleButton.addEventListener("click", async () => {
+    results.replaceChildren();
+
+    status.className = "";
+    status.textContent = "Loading sample analysis...";
+
+    sampleButton.disabled = true;
+    button.disabled = true;
+
+    try {
+        const response = await fetch("/api/v1/sample");
+
+        if (!response.ok) {
+            throw new Error("Unable to load sample analysis.");
+        }
+
+        const data = await response.json();
+
+        renderResults(data);
+
+        status.textContent =
+            "Showing a saved AI analysis of fictional resumes. " +
+            "No live inference was performed.";
+
+    } catch (error) {
+        status.textContent = error.message;
+        status.className = "error";
+
+    } finally {
+        sampleButton.disabled = false;
+        button.disabled = false;
+    }
+});
+
         form.addEventListener("submit", async (event) => {
 
             event.preventDefault();
@@ -474,14 +552,18 @@
             }
 
             button.disabled = true;
+            sampleButton.disabled = true;
             button.textContent = "Analyzing...";
             status.textContent = "Processing your documents...";
 
             try {
                 const response = await fetch("/api/v1/analyze", {
-                    method: "POST",
-                    body: new FormData(form)
-                });
+    method: "POST",
+    headers: {
+        "X-Demo-Token": demoToken.value.trim()
+    },
+    body: new FormData(form)
+});
 
                 const data = await response.json();
 
@@ -505,6 +587,7 @@
 
             } finally {
                 button.disabled = false;
+                sampleButton.disabled = false;
                 button.textContent = "Analyze Resumes";
             }
         });

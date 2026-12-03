@@ -1,5 +1,7 @@
 import asyncio
 import logging
+import os
+import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
@@ -12,7 +14,7 @@ from fastapi import (
     Request,
     UploadFile,
 )
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from groq import APIError, AsyncGroq
 from pydantic import ValidationError
 
@@ -59,6 +61,60 @@ app = FastAPI(
     version="2.0.0",
     lifespan=lifespan,
 )
+
+
+@app.middleware("http")
+async def protect_live_analysis(request: Request, call_next):
+    is_analysis = (
+        request.method == "POST" and request.url.path.rstrip("/") == "/api/v1/analyze"
+    )
+
+    public_demo = os.getenv("PUBLIC_DEMO", "0") == "1"
+
+    if public_demo and is_analysis:
+        expected_token = os.getenv("DEMO_ACCESS_TOKEN", "")
+        supplied_token = request.headers.get("X-Demo-Token", "")
+
+        if not expected_token:
+            return JSONResponse(
+                status_code=403,
+                content={"detail": "Live analysis is disabled."},
+            )
+
+        if not secrets.compare_digest(
+            expected_token.encode("utf-8"),
+            supplied_token.encode("utf-8"),
+        ):
+            return JSONResponse(
+                status_code=401,
+                content={
+                    "detail": (
+                        "A valid demo access token is required for live analysis."
+                    )
+                },
+            )
+
+        # Reject obviously oversized requests before form parsing.
+        max_request_size = MAX_FILES * MAX_FILE_SIZE + 1024 * 1024
+
+        try:
+            content_length = int(request.headers.get("content-length", "-1"))
+        except ValueError:
+            content_length = -1
+
+        if content_length < 0:
+            return JSONResponse(
+                status_code=411,
+                content={"detail": "Content-Length is required."},
+            )
+
+        if content_length > max_request_size:
+            return JSONResponse(
+                status_code=413,
+                content={"detail": "Request body is too large."},
+            )
+
+    return await call_next(request)
 
 
 @app.get("/", include_in_schema=False)
@@ -138,3 +194,19 @@ async def analyze(
     finally:
         for file in files:
             await file.close()
+
+
+@app.get("/api/v1/sample")
+async def sample_analysis():
+    report_path = Path(__file__).with_name("sample_analysis.json")
+
+    if not report_path.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail="Sample analysis is not available.",
+        )
+
+    return FileResponse(
+        report_path,
+        media_type="application/json",
+    )
